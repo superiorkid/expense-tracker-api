@@ -39,6 +39,7 @@ class User(Base):
         nullable=False,
     )
     categories: Mapped[List["Category"]] = relationship(back_populates="user")
+    transactions: Mapped[List["Transaction"]] = relationship(back_populates="user")
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),
