@@ -29,7 +29,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 
 from app.database import Base
-from app.models import user, category, transaction, recurring_transaction
+from app.models import user, category, transaction, recurring_transaction, budget
 
 target_metadata = Base.metadata
 

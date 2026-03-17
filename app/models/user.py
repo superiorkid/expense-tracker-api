@@ -43,6 +43,7 @@ class User(Base):
     recurring_transactions: Mapped[List["RecurringTransaction"]] = relationship(
         back_populates="user"
     )
+    budgets: Mapped[List["Budget"]] = relationship(back_populates="user")
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),

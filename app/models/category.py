@@ -46,6 +46,7 @@ class Category(Base):
     recurring_transactions: Mapped[List["RecurringTransaction"]] = relationship(
         back_populates="category"
     )
+    budgets: Mapped[List["Budget"]] = relationship(back_populates="category")
 
     __table_args__ = (
         # Index("ix_category_user_type", "user_id", "type"),
