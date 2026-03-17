@@ -1,3 +1,4 @@
+from sqlalchemy.ext.hybrid import hybrid_property
 from typing import Optional
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, MappedCollection
@@ -24,16 +25,25 @@ class User(Base):
     username: Mapped[str] = mapped_column(
         String(50), nullable=False, unique=True, index=True
     )
+    hashed_password: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    last_login: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), nullable=True
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
     )
-    hashed_password: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),
         UniqueConstraint("username", name="uq_users_username"),
     )
+
+    @hybrid_property
+    def is_verified(self):
+        return self.verified_at is not None

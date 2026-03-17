@@ -23,9 +23,9 @@ class UserOut(BaseModel):
     id: int
     email: EmailStr
     username: str
+    verified_at: object
     created_at: object
-    is_active: bool
-    last_login: datetime | None
+    updated_at: object
 
     class Config:
         from_attributes = True  # Allows creating from SQLAlchemy models

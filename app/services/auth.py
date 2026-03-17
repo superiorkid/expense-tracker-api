@@ -1,6 +1,5 @@
 from app.schemas.user import UserOut
 from app.database import get_db
-from passlib.exc import InvalidTokenError
 from app.schemas.token import TokenData
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.util.typing import Annotated
@@ -69,7 +68,7 @@ def get_current_user(
             raise credentials_exception
 
         token_data = TokenData(email=email)
-    except InvalidTokenError:
+    except jwt.InvalidTokenError:
         raise credentials_exception
 
     user = db.query(User).filter(User.email == token_data.email).first()
