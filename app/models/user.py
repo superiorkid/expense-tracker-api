@@ -44,6 +44,7 @@ class User(Base):
         back_populates="user"
     )
     budgets: Mapped[List["Budget"]] = relationship(back_populates="user")
+    saving_goals: Mapped[List["SavingGoal"]] = relationship(back_populates="user")
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),
