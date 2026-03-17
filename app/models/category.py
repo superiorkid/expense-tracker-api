@@ -37,10 +37,25 @@ class Category(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    user: Mapped["User"] = relationship(back_populates="categories")
+    user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    user: Mapped[Optional["User"]] = relationship(back_populates="categories")
 
     __table_args__ = (
-        Index("ix_category_user_type", "user_id", "type"),
+        # Index("ix_category_user_type", "user_id", "type"),
+        Index(
+            "uq_category_user_name",
+            "user_id",
+            "name",
+            unique=True,
+            postgresql_where=(user_id.isnot(None)),
+        ),
+        Index(
+            "uq_category_global_name",
+            "name",
+            unique=True,
+            postgresql_where=(user_id.is_(None)),
+        ),
         UniqueConstraint("user_id", "name", name="uq_category_user_name"),
     )
