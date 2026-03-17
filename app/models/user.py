@@ -1,7 +1,7 @@
 from sqlalchemy.ext.hybrid import hybrid_property
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
-from sqlalchemy.orm import Mapped, mapped_column, MappedCollection
+from sqlalchemy.orm import Mapped, mapped_column, MappedCollection, relationship
 from sqlalchemy import (
     Column,
     String,
@@ -38,6 +38,7 @@ class User(Base):
         onupdate=func.now(),
         nullable=False,
     )
+    categories: Mapped[List["Category"]] = relationship(back_populates="user")
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),
