@@ -1,0 +1,21 @@
+import secrets
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Config(BaseSettings):
+    database_url: str
+    origins: str
+
+    # security settings
+    secret_key: str
+    access_token_expire_minutes: int
+    refresh_token_expire_days: int
+    algorithm: str
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+
+@lru_cache
+def get_configs():
+    return Config()  # ty:ignore[missing-argument]
