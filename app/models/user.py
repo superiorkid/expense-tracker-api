@@ -40,6 +40,9 @@ class User(Base):
     )
     categories: Mapped[List["Category"]] = relationship(back_populates="user")
     transactions: Mapped[List["Transaction"]] = relationship(back_populates="user")
+    recurring_transactions: Mapped[List["RecurringTransaction"]] = relationship(
+        back_populates="user"
+    )
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),

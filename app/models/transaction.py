@@ -28,7 +28,9 @@ class Transaction(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    type: Mapped[TransactionType] = mapped_column(Enum(TransactionType), nullable=False)
+    type: Mapped[TransactionType] = mapped_column(
+        Enum(TransactionType, name="transactionType"), nullable=False
+    )
     description: Mapped[Optional[str]] = mapped_column(Text)
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -49,6 +51,13 @@ class Transaction(Base):
         ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
     )
     category: Mapped[Optional["Category"]] = relationship(back_populates="transactions")
+
+    recurring_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("recurring_transactions.id", ondelete="SET NULL"), nullable=True
+    )
+    recurring: Mapped[Optional["RecurringTransaction"]] = relationship(
+        back_populates="transactions"
+    )
 
     __table_args__: tuple[Index] = (
         # High-performance index for fetching user history

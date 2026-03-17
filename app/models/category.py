@@ -41,7 +41,11 @@ class Category(Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     user: Mapped[Optional["User"]] = relationship(back_populates="categories")
+
     transactions: Mapped[List["Transaction"]] = relationship(back_populates="category")
+    recurring_transactions: Mapped[List["RecurringTransaction"]] = relationship(
+        back_populates="category"
+    )
 
     __table_args__ = (
         # Index("ix_category_user_type", "user_id", "type"),
