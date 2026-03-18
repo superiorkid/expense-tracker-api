@@ -13,6 +13,8 @@ class Config(BaseSettings):
     refresh_token_expire_days: int
     algorithm: str
 
+    default_category_color: str = "#0000FF"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

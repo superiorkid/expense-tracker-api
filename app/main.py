@@ -1,12 +1,15 @@
-from app.api.deps import get_configs
-from app.api.v1.auth import auth_router_v1
-from app.core.config import Config
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1.users import users_router_v1
-
 from fastapi import FastAPI
 
+from app.api.v1.categories import categories_router_v1
+from app.api.v1.transactions import transactions_router_v1
+from app.api.v1.auth import auth_router_v1
+from app.api.v1.users import users_router_v1
+from app.api.deps import get_configs
+from app.core.config import Config
+
 import app.models as models
+
 
 app = FastAPI(
     title="FastAPI + SQLAlchemy + Alembic boilerplate",
@@ -25,3 +28,5 @@ app.add_middleware(
 
 app.include_router(auth_router_v1, prefix="/api/v1/auth")
 app.include_router(users_router_v1, prefix="/api/v1/users")
+app.include_router(categories_router_v1, prefix="/api/v1/categories")
+app.include_router(transactions_router_v1, prefix="/api/v1/transactions")

@@ -1,0 +1,99 @@
+from app.utils.pagination import build_pagination_meta
+from sqlalchemy.orm import Session
+from typing import Annotated, List, Optional
+from fastapi import APIRouter, Depends, status, Query
+
+from app.core.config import Config, get_configs
+from app.utils.response import success_response
+from app.services.category import (
+    new_category_service,
+    list_categories_service,
+    detail_category_service,
+)
+from app.schemas.user import UserOut
+from app.schemas.response import APIResponse
+from app.schemas.category import CreateCategory, CategoryOut
+from app.api.deps import get_db, get_current_active_user
+
+categories_router_v1 = APIRouter(tags=["Categories"])
+
+
+@categories_router_v1.post(
+    "/",
+    response_model=APIResponse[CategoryOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new category",
+    description=(
+        "Creates a new transaction category for the current user. "
+        "The category name must be unique within the user's scope."
+    ),
+)
+def create_category(
+    payload: CreateCategory,
+    config: Annotated[Config, Depends(get_configs)],
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    category = new_category_service(
+        payload=payload, current_user=current_user, config=config, db=db
+    )
+    return success_response(data=category, message="Category created successfully")
+
+
+@categories_router_v1.get(
+    "/",
+    status_code=status.HTTP_200_OK,
+    response_model=APIResponse[List[CategoryOut]],
+    summary="List available categories",
+    description=(
+        "Retrieves a paginated list of transaction categories. "
+        "The results include both system-wide global categories and your personal custom categories. "
+        "Supports filtering by name via the search parameter."
+    ),
+)
+def list_categories(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    search: Annotated[
+        Optional[str], Query(default=None, description="Search by category name")
+    ],
+    page: Annotated[int, Query(default=1, ge=1, description="Page number")],
+    size: Annotated[int, Query(default=20, ge=1, le=100, description="Items per page")],
+):
+    categories = list_categories_service(
+        db=db, current_user=current_user, search=search, page=page, size=size
+    )
+    meta = build_pagination_meta(page=page, limit=size, total=len(categories))
+    return success_response(
+        data=categories, message="Categories retrieved successfully", meta=meta
+    )
+
+
+@categories_router_v1.get(
+    "/{category_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=APIResponse[CategoryOut],
+    summary="Get category details",
+    description="Retrieves full details for a specific category by its ID. Users can access global categories or their own custom categories.",
+)
+def detail_category(
+    category_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    category = detail_category_service(
+        db=db, current_user=current_user, category_id=category_id
+    )
+    return success_response(
+        data=category, message="Category details retrieved successfully"
+    )
+
+
+@categories_router_v1.put("/{category_id}")
+def update_category():
+    pass
+
+
+@categories_router_v1.delete("/{category_id}")
+def delete_category():
+    pass

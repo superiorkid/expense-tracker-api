@@ -15,13 +15,15 @@ users_router_v1 = APIRouter(tags=["Users"])
     "/me",
     response_model=APIResponse[UserOut],
     status_code=status.HTTP_200_OK,
-    summary="",
-    description="",
+    summary="Get current user profile",
+    description="Retrieves the profile information of the currently authenticated and active user.",
 )
 def read_profile(
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
 ):
-    return success_response(data=current_user, message="")
+    return success_response(
+        data=current_user, message="User profile retrieved successfully"
+    )
 
 
 @users_router_v1.put(
