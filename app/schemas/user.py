@@ -1,5 +1,6 @@
+from typing import Self
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 class UserCreate(BaseModel):
@@ -8,12 +9,18 @@ class UserCreate(BaseModel):
     email: EmailStr
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=8)
+    confirm_password: str
+
+    @model_validator(mode="after")
+    def check_password_match(self) -> Self:
+        if self.password != self.confirm_password:
+            raise ValueError("Password do not match")
+        return self
 
 
 class UserUpdate(BaseModel):
     """Schema for updating a user (all fields are optional)."""
 
-    email: EmailStr | None = None
     username: str | None = Field(default=None, min_length=3, max_length=50)
 
 

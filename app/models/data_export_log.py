@@ -1,4 +1,3 @@
-from ty_extensions import Unknown
 from typing import Optional
 from datetime import datetime
 from sqlalchemy import Integer, DateTime, func, Enum, ForeignKey, String, Text, Index
@@ -46,7 +45,7 @@ class DataExportLog(Base):
     )
     user: Mapped["User"] = relationship(back_populates="data_exports")
 
-    __table_args__: tuple[Unknown] = (
+    __table_args__: tuple[Index] = (
         Index("ix_export_user_status", "user_id", "status"),
     )
 

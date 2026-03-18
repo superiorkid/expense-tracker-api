@@ -1,83 +1,71 @@
-from app.schemas.user import UserOut
-from app.database import get_db
-from app.schemas.token import TokenData
-from fastapi import Depends, HTTPException, status
-from sqlalchemy.util.typing import Annotated
-from app.core.config import get_configs
-from datetime import timedelta, datetime, timezone
-from typing import Union, Optional
-from app.models.user import User
+from app.schemas.token import Token
+from app.core.config import Config
+from fastapi.security import OAuth2PasswordRequestForm
+import datetime
+from fastapi import HTTPException, status
+from app.schemas.user import UserCreate
 from sqlalchemy.orm import Session
-from fastapi.security import OAuth2PasswordBearer
-from pwdlib import PasswordHash
-import jwt
-
-password_hash = PasswordHash.recommended()
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
-config = get_configs()
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return password_hash.verify(plain_password, hashed_password)
-
-
-def get_password_hash(password: str) -> str:
-    return password_hash.hash(password)
+from typing import Optional
+from app.models.user import User
+from app.core.security import verify_password, get_password_hash, create_access_token
 
 
 def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
     user = db.query(User).filter(User.email == email).first()
-
-    if user is None:
+    if not user or not user.hashed_password:
         return None
-
-    if user.hashed_password and not verify_password(password, user.hashed_password):
+    if not verify_password(password, user.hashed_password):
         return None
-
     return user
 
 
-def create_access_token(data: dict, expires_delta: timedelta | None = None):
-    to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=15)
+def create_new_user(db: Session, payload: UserCreate) -> User:
+    if db.query(User).filter(User.email == payload.email).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
+        )
 
-    to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, config.secret_key, algorithm=config.algorithm)
-    return encoded_jwt
+    if db.query(User).filter(User.username == payload.username).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username already taken",
+        )
 
-
-def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
-    db: Annotated[Session, Depends(get_db)],
-):
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
+    new_user = User(
+        email=payload.email,
+        username=payload.username,
+        hashed_password=get_password_hash(payload.password),
+        verified_at=datetime.datetime.now(),  # TODO: now verified all user, later we implemented email verification
     )
 
-    try:
-        payload = jwt.decode(token, config.secret_key, algorithms=[config.algorithm])
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
 
-        email = payload.get("sub")
-        if email is None:
-            raise credentials_exception
-
-        token_data = TokenData(email=email)
-    except jwt.InvalidTokenError:
-        raise credentials_exception
-
-    user = db.query(User).filter(User.email == token_data.email).first()
-    if user is None:
-        raise credentials_exception
-    return user
+    return new_user
 
 
-def get_current_active_user(
-    current_user: Annotated[UserOut, Depends(get_current_user)],
-):
-    return current_user
+def get_access_token(db: Session, form_data: OAuth2PasswordRequestForm, config=Config):
+    user = authenticate_user(db, form_data.username, form_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account not verified. Please check your email to verify your account.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    access_token_expires = datetime.timedelta(
+        minutes=config.access_token_expire_minutes
+    )
+    access_token = create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    return Token(access_token=access_token, token_type="bearer")

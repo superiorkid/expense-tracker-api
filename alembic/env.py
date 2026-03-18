@@ -36,6 +36,8 @@ from app.models import (
     recurring_transaction,
     budget,
     saving_goal,
+    notification,
+    data_export_log,
 )
 
 target_metadata = Base.metadata

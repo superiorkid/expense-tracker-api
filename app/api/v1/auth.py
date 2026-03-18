@@ -1,62 +1,48 @@
+from app.utils.response import success_response
+from app.schemas.response import APIResponse
+from fastapi.responses import JSONResponse
+from app.core.security import get_password_hash, create_access_token
+from app.api.deps import get_db, get_configs
 from app.models.user import User
-from app.schemas.user import UserCreate
-from app.core.config import Config, get_configs
+from app.schemas.user import UserCreate, UserOut
+from app.core.config import Config
 from datetime import timedelta
-from app.database import get_db
 from sqlalchemy.orm import Session
 from app.schemas.token import Token
-from app.services.auth import authenticate_user, create_access_token, get_password_hash
+from app.services.auth import authenticate_user, create_new_user, get_access_token
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.util.typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
-auth_router = APIRouter()
+auth_router_v1 = APIRouter(tags=["Authentication"])
 
 
-@auth_router.post("/register")
+@auth_router_v1.post(
+    "/signup",
+    summary="Create a new user account",
+    description="Registers a new user and returns their profile information.",
+    response_model=APIResponse[UserOut],
+    status_code=status.HTTP_201_CREATED,
+)
 def register(payload: UserCreate, db: Annotated[Session, Depends(get_db)]):
-    existing_email = db.query(User).filter(User.email == payload.email).first()
-    if existing_email:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered",
-        )
-
-    existing_username = db.query(User).filter(User.username == payload.username).first()
-    if existing_username:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already taken",
-        )
-
-    user = User(
-        email=payload.email,
-        username=payload.username,
-        hashed_password=get_password_hash(payload.password),
-    )
-
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    return user
+    user = create_new_user(db, payload)
+    return success_response(data=user, message="User account created successfully")
 
 
-@auth_router.post("/login")
+@auth_router_v1.post(
+    "/login",
+    status_code=status.HTTP_200_OK,
+    summary="Authenticate user and return access token",
+    description="Validates user credentials via OAuth2 password flow and returns a JWT access token along with a refresh token.",
+    response_model=APIResponse[Token],
+)
 def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: Annotated[Session, Depends(get_db)],
     config: Annotated[Config, Depends(get_configs)],
 ) -> Token:
-    user = authenticate_user(db, form_data.username, form_data.password)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    access_token_expires = timedelta(minutes=config.access_token_expire_minutes)
-    access_token = create_access_token(
-        data={"sub": user.email}, expires_delta=access_token_expires
+    token = get_access_token(db=db, form_data=form_data, config=config)
+    return success_response(
+        data=token,
+        message="Login successful. Use the provided token for subsequent requests.",
     )
-    return Token(access_token=access_token, token_type="bearer")
