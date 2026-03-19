@@ -1,7 +1,8 @@
 from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
 from app.models.user import User
 from app.schemas.user import UserUpdate
-from sqlalchemy.orm import Session
 
 
 def update_current_user_profile(db: Session, payload: UserUpdate, user_id: int):

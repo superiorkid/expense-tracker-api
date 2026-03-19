@@ -1,18 +1,19 @@
+from typing import Annotated
+from fastapi.responses import JSONResponse
+from datetime import timedelta
+from sqlalchemy.orm import Session
+from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, HTTPException, status
+
 from app.utils.response import success_response
 from app.schemas.response import APIResponse
-from fastapi.responses import JSONResponse
 from app.core.security import get_password_hash, create_access_token
 from app.api.deps import get_db, get_configs
 from app.models.user import User
 from app.schemas.user import UserCreate, UserOut
 from app.core.config import Config
-from datetime import timedelta
-from sqlalchemy.orm import Session
 from app.schemas.token import Token
 from app.services.auth import authenticate_user, create_new_user, get_access_token
-from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.util.typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
 
 auth_router_v1 = APIRouter(tags=["Authentication"])
 

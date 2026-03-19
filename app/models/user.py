@@ -1,4 +1,3 @@
-from app.database import Base
 from sqlalchemy.ext.hybrid import hybrid_property
 from typing import Optional, List
 from datetime import datetime
@@ -13,6 +12,8 @@ from sqlalchemy import (
     UniqueConstraint,
     null,
 )
+
+from app.database import Base
 
 
 class User(Base):

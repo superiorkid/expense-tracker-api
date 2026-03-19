@@ -1,6 +1,8 @@
 import jwt
+
 from datetime import datetime, timedelta, timezone
 from pwdlib import PasswordHash
+
 from app.core.config import get_configs
 
 password_hash = PasswordHash.recommended()

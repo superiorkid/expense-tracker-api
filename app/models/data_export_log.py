@@ -1,9 +1,10 @@
+import enum
 from typing import Optional
 from datetime import datetime
 from sqlalchemy import Integer, DateTime, func, Enum, ForeignKey, String, Text, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database import Base
-import enum
 
 
 class ExportFormat(enum.Enum):

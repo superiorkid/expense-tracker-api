@@ -1,3 +1,5 @@
+import enum
+
 from sqlalchemy.ext.hybrid import hybrid_property
 from typing import Optional, Any
 from datetime import datetime, timezone
@@ -13,8 +15,8 @@ from sqlalchemy import (
     Index,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database import Base
-import enum
 
 
 class NotificationType(enum.Enum):

@@ -1,12 +1,12 @@
-from app.services.user import update_current_user_profile
-from websockets import PayloadTooBig
 from sqlalchemy.orm import Session
+from typing import Annotated
+from fastapi import APIRouter, status, Depends
+
+from app.services.user import update_current_user_profile
 from app.utils.response import success_response
 from app.api.deps import get_current_active_user, get_db
-from typing import Annotated
-from app.schemas.user import UserOut, UserUpdate
 from app.schemas.response import APIResponse
-from fastapi import APIRouter, status, Depends
+from app.schemas.user import UserOut, UserUpdate
 
 users_router_v1 = APIRouter(tags=["Users"])
 

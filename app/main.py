@@ -1,14 +1,14 @@
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
 
+import app.models as models
+
 from app.api.v1.categories import categories_router_v1
 from app.api.v1.transactions import transactions_router_v1
 from app.api.v1.auth import auth_router_v1
 from app.api.v1.users import users_router_v1
 from app.api.deps import get_configs
 from app.core.config import Config
-
-import app.models as models
 
 
 app = FastAPI(

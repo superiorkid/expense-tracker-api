@@ -1,9 +1,9 @@
 from decimal import Decimal
 from datetime import datetime
 from typing import Optional
-from app.models.transaction import TransactionType
 from pydantic import BaseModel, Field
 
+from app.models.transaction import TransactionType
 
 class CreateTransaction(BaseModel):
     amount: Decimal = Field(gt=0, decimal_places=2)

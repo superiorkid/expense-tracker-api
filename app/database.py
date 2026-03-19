@@ -1,6 +1,7 @@
-from app.core.config import get_configs
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+from app.core.config import get_configs
 
 config = get_configs()
 DATABASE_URL: str = config.database_url

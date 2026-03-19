@@ -1,11 +1,13 @@
-from app.schemas.token import Token
-from app.core.config import Config
-from fastapi.security import OAuth2PasswordRequestForm
 import datetime
+
+from fastapi.security import OAuth2PasswordRequestForm
 from fastapi import HTTPException, status
-from app.schemas.user import UserCreate
 from sqlalchemy.orm import Session
 from typing import Optional
+
+from app.schemas.token import Token
+from app.core.config import Config
+from app.schemas.user import UserCreate
 from app.models.user import User
 from app.core.security import verify_password, get_password_hash, create_access_token
 

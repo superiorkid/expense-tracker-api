@@ -1,11 +1,12 @@
 import jwt
 
-from app.database import SessionLocal
 from functools import lru_cache
 from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
+
+from app.database import SessionLocal
 from app.core.config import Config, get_configs
 from app.models.user import User
 from app.schemas.token import TokenData
