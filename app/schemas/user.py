@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Self, Optional
 from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
@@ -21,7 +21,7 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     """Schema for updating a user (all fields are optional)."""
 
-    username: str | None = Field(default=None, min_length=3, max_length=50)
+    username: Optional[str] = Field(default=None, min_length=3, max_length=50)
 
 
 class UserOut(BaseModel):

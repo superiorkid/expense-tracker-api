@@ -1,4 +1,3 @@
-from app.utils.pagination import build_pagination_meta
 from sqlalchemy.orm import Session
 from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, status, Query
@@ -9,11 +8,15 @@ from app.services.category import (
     new_category_service,
     list_categories_service,
     detail_category_service,
+    update_category_service,
+    delete_category_service,
 )
 from app.schemas.user import UserOut
 from app.schemas.response import APIResponse
-from app.schemas.category import CreateCategory, CategoryOut
+from app.schemas.category import CreateCategory, CategoryOut, UpdateCategory
 from app.api.deps import get_db, get_current_active_user
+from app.utils.pagination import build_pagination_meta
+
 
 categories_router_v1 = APIRouter(tags=["Categories"])
 
@@ -55,17 +58,17 @@ def list_categories(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
     search: Annotated[
-        Optional[str], Query(default=None, description="Search by category name")
-    ],
-    page: Annotated[int, Query(default=1, ge=1, description="Page number")],
-    size: Annotated[int, Query(default=20, ge=1, le=100, description="Items per page")],
+        Optional[str], Query(description="Search by category name")
+    ] = None,
+    page: Annotated[int, Query(ge=1, description="Page number")] = 1,
+    size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
 ):
     categories = list_categories_service(
         db=db, current_user=current_user, search=search, page=page, size=size
     )
-    meta = build_pagination_meta(page=page, limit=size, total=len(categories))
+    meta = build_pagination_meta(page=page, limit=size, total=categories[1])
     return success_response(
-        data=categories, message="Categories retrieved successfully", meta=meta
+        data=categories[0], message="Categories retrieved successfully", meta=meta
     )
 
 
@@ -89,11 +92,42 @@ def detail_category(
     )
 
 
-@categories_router_v1.put("/{category_id}")
-def update_category():
-    pass
+@categories_router_v1.put(
+    "/{category_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=APIResponse[CategoryOut],
+    summary="Update a category",
+    description=(
+        "Updates an existing category. Note: You can only update categories "
+        "that you created. Global system categories cannot be modified."
+    ),
+)
+def update_category(
+    category_id: int,
+    payload: UpdateCategory,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    category = update_category_service(
+        db=db, payload=payload, category_id=category_id, current_user=current_user
+    )
+    return success_response(data=category, message="Category updated successfully")
 
 
-@categories_router_v1.delete("/{category_id}")
-def delete_category():
-    pass
+@categories_router_v1.delete(
+    "/{category_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=APIResponse[None],
+    summary="Delete a category",
+    description=(
+        "Permanently removes a custom category. "
+        "Global system categories cannot be deleted."
+    ),
+)
+def delete_category(
+    category_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    delete_category_service(db=db, category_id=category_id, current_user=current_user)
+    return success_response(data=None, message="Category deleted successfully")

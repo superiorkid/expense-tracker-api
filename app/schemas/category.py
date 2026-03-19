@@ -11,7 +11,9 @@ class CreateCategory(BaseModel):
 
 
 class UpdateCategory(BaseModel):
-    pass
+    name: Optional[str] = Field(default=None, max_length=50)
+    type: Optional[CategoryType] = Field(default=None)
+    color: Optional[str] = Field(default=None, max_length=7)
 
 
 class CategoryOut(BaseModel):
