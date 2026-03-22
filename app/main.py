@@ -10,7 +10,6 @@ from app.api.v1.users import users_router_v1
 from app.api.deps import get_configs
 from app.core.config import Config
 
-
 app = FastAPI(
     title="FastAPI + SQLAlchemy + Alembic boilerplate",
     description="FastApi Boilerplate",

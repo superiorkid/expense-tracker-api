@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Self, Optional
 from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field, model_validator

@@ -1,0 +1,180 @@
+from app.models.category import Category
+from sqlalchemy import or_
+from app.utils.response import success_response
+from typing import Optional, List, Tuple
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, joinedload, exc
+
+from app.models.transaction_attachment import TransactionAttachment
+from app.models.transaction import Transaction
+from app.schemas.user import UserOut
+from app.schemas.transaction import CreateTransaction, UpdateTransaction
+
+
+def create_transaction_service(
+    payload: CreateTransaction, db: Session, current_user: UserOut
+):
+    data = payload.model_dump(exclude={"attachment_ids"}, exclude_unset=True)
+    attachment_ids = payload.attachment_ids or []
+
+    new_transaction = Transaction(**data, user_id=current_user.id)
+
+    try:
+        db.add(new_transaction)
+
+        # Flush sends the data to the DB and generates the new_transaction.id
+        # without finishing the actual SQL transaction yet.
+        db.flush()
+
+        if attachment_ids:
+            db.query(TransactionAttachment).filter(
+                TransactionAttachment.id.in_(attachment_ids)
+            ).update({"transaction_id": new_transaction.id}, synchronize_session=False)
+
+        db.commit()
+        db.refresh(new_transaction)
+        return new_transaction
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Something went wrong. Failed to create transaction",
+        )
+
+
+def list_transactions_service(
+    db: Session,
+    current_user: UserOut,
+    search: Optional[str] = None,
+    page: int = 1,
+    size: int = 20,
+) -> Tuple[List[Transaction], int]:
+    query = (
+        db.query(Transaction)
+        .join(Transaction.category, isouter=True)
+        .filter(Transaction.user_id == current_user.id)
+    )
+
+    if search:
+        search_filter = f"%{search}%"
+        query = query.filter(
+            or_(
+                Transaction.description.ilike(search_filter),
+                Category.name.ilike(search_filter),
+            )
+        )
+
+    total_transactions = query.count()
+
+    offset = (page - 1) * size
+    transactions = (
+        query.options(
+            joinedload(Transaction.category),
+            joinedload(Transaction.attachments),
+            joinedload(Transaction.recurring),
+        )
+        .order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc())
+        .offset(offset)
+        .limit(size)
+        .all()
+    )
+
+    return transactions, total_transactions
+
+
+def detail_transaction_service(
+    transaction_id: int,
+    db: Session,
+    current_user: UserOut,
+):
+    transaction = (
+        db.query(Transaction)
+        .filter(Transaction.id == transaction_id)
+        .options(
+            joinedload(Transaction.attachments),
+            joinedload(Transaction.category),
+            joinedload(Transaction.recurring),
+        )
+        .first()
+    )
+
+    if not transaction:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Transaction with ID {transaction_id} not found or access denied.",
+        )
+
+    return transaction
+
+
+def update_transaction_service(
+    transaction_id: int,
+    payload: UpdateTransaction,
+    db: Session,
+    current_user: UserOut,
+) -> Transaction:
+    transaction = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+    if not transaction:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Transaction not found",
+        )
+
+    if transaction.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update this transaction",
+        )
+
+    updated_data = payload.model_dump(exclude_unset=True)
+    for key, value in updated_data.items():
+        setattr(transaction, key, value)
+
+    try:
+        db.commit()
+        db.refresh(transaction)
+        return transaction
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Database integrity error (possibly invalid foreign key or duplicate data)",
+        )
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unexpected error occurred while updating transaction",
+        )
+
+
+def delete_transaction_service(transaction_id: int, db: Session, current_user: UserOut):
+    transaction = db.query(Transaction).filter(Transaction.id == transaction_id).first()
+    if not transaction:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Transaction not found",
+        )
+
+    if transaction.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to delete this transaction",
+        )
+
+    try:
+        db.delete(transaction)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete transaction due to related data",
+        )
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unexpected error occurred while deleting transaction",
+        )

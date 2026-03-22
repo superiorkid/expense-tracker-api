@@ -38,6 +38,7 @@ from app.models import (
     saving_goal,
     notification,
     data_export_log,
+    transaction_attachment,
 )
 
 target_metadata = Base.metadata

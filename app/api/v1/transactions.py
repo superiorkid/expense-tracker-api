@@ -1,8 +1,121 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, status, Depends, Query
+from sqlalchemy.orm import Session
+from typing import Annotated, List, Optional
+
+from app.schemas.user import UserOut
+from app.api.deps import get_db, get_current_active_user
+from app.schemas.transaction import CreateTransaction, TransactionOut, UpdateTransaction
+from app.schemas.response import APIResponse
+from app.utils.pagination import build_pagination_meta
+from app.models.transaction import Transaction
+from app.utils.response import success_response
+from app.services.transaction import (
+    create_transaction_service,
+    list_transactions_service,
+    detail_transaction_service,
+    update_transaction_service,
+    delete_transaction_service,
+)
+
 
 transactions_router_v1 = APIRouter(tags=["Transactions"])
 
 
-@transactions_router_v1.post("/")
-def create_transaction():
-    pass
+@transactions_router_v1.post(
+    "/",
+    response_model=APIResponse[TransactionOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="",
+    description="",
+)
+def create_transaction(
+    payload: CreateTransaction,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    transaction = create_transaction_service(
+        payload=payload, db=db, current_user=current_user
+    )
+    return success_response(data=transaction, message="Create transaction successfully")
+
+
+@transactions_router_v1.get(
+    "/",
+    response_model=APIResponse[List[TransactionOut]],
+    status_code=status.HTTP_200_OK,
+    summary="",
+    description="",
+)
+def list_transactions(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    search: Annotated[
+        Optional[str], Query(description="Search by category name")
+    ] = None,
+    page: Annotated[int, Query(ge=1, description="Page number")] = 1,
+    size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+):
+    transactions, total_transactions = list_transactions_service(
+        db=db, current_user=current_user, search=search, page=page, size=size
+    )
+    meta = build_pagination_meta(page=page, limit=size, total=total_transactions)
+    return success_response(
+        data=transactions, message="Transactions retrivied successfully", meta=meta
+    )
+
+
+@transactions_router_v1.get(
+    "/{transaction_id}",
+    response_model=APIResponse[TransactionOut],
+    status_code=status.HTTP_200_OK,
+    summary="",
+    description="",
+)
+def detail_transaction(
+    transaction_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    transaction = detail_transaction_service(
+        transaction_id=transaction_id, db=db, current_user=current_user
+    )
+    return success_response(
+        data=transaction, message="Transaction details retrieved successfully"
+    )
+
+
+@transactions_router_v1.put(
+    "/{transaction_id}",
+    response_model=APIResponse[TransactionOut],
+    status_code=status.HTTP_200_OK,
+    summary="",
+    description="",
+)
+def update_transaction(
+    transaction_id: int,
+    payload: UpdateTransaction,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    transaction = update_transaction_service(
+        transaction_id=transaction_id, payload=payload, db=db, current_user=current_user
+    )
+    return success_response(data=transaction, message="")
+
+
+@transactions_router_v1.delete(
+    "/{transaction_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=APIResponse[None],
+    summary="",
+    description="",
+)
+def delete_transaction(
+    transaction_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+):
+    delete_transaction_service(
+        db=db, transaction_id=transaction_id, current_user=current_user
+    )
+    return success_response(data=None, message="Transaction deleted successfully")

@@ -1,7 +1,7 @@
 import enum
 
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime, date
 from sqlalchemy import (
     Integer,
@@ -59,6 +59,9 @@ class Transaction(Base):
     )
     recurring: Mapped[Optional["RecurringTransaction"]] = relationship(
         back_populates="transactions"
+    )
+    attachments: Mapped[List["TransactionAttachment"]] = relationship(
+        back_populates="transaction"
     )
 
     __table_args__: tuple[Index] = (

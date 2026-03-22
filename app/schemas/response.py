@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TypeVar, Optional, Generic
 from pydantic import BaseModel
 
