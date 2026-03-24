@@ -63,12 +63,12 @@ def list_categories(
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
 ):
-    categories = list_categories_service(
+    categories, total_categories = list_categories_service(
         db=db, current_user=current_user, search=search, page=page, size=size
     )
-    meta = build_pagination_meta(page=page, limit=size, total=categories[1])
+    meta = build_pagination_meta(page=page, limit=size, total=total_categories)
     return success_response(
-        data=categories[0], message="Categories retrieved successfully", meta=meta
+        data=categories, message="Categories retrieved successfully", meta=meta
     )
 
 

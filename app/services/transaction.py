@@ -1,4 +1,3 @@
-from app.models.category import Category
 from sqlalchemy import or_
 from app.utils.response import success_response
 from typing import Optional, List, Tuple
@@ -10,6 +9,7 @@ from app.models.transaction_attachment import TransactionAttachment
 from app.models.transaction import Transaction
 from app.schemas.user import UserOut
 from app.schemas.transaction import CreateTransaction, UpdateTransaction
+from app.models.category import Category
 
 
 def create_transaction_service(

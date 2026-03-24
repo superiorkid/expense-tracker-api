@@ -25,8 +25,8 @@ transactions_router_v1 = APIRouter(tags=["Transactions"])
     "/",
     response_model=APIResponse[TransactionOut],
     status_code=status.HTTP_201_CREATED,
-    summary="",
-    description="",
+    summary="Create a new transaction",
+    description="Creates a single transaction and links any provided attachment IDs.",
 )
 def create_transaction(
     payload: CreateTransaction,
@@ -43,8 +43,8 @@ def create_transaction(
     "/",
     response_model=APIResponse[List[TransactionOut]],
     status_code=status.HTTP_200_OK,
-    summary="",
-    description="",
+    summary="List transactions",
+    description="Retrieves a paginated list of transactions with category and attachment details.",
 )
 def list_transactions(
     db: Annotated[Session, Depends(get_db)],
@@ -68,8 +68,8 @@ def list_transactions(
     "/{transaction_id}",
     response_model=APIResponse[TransactionOut],
     status_code=status.HTTP_200_OK,
-    summary="",
-    description="",
+    summary="Get transaction details",
+    description="Retrieves full details for a specific transaction by ID.",
 )
 def detail_transaction(
     transaction_id: int,
@@ -88,8 +88,8 @@ def detail_transaction(
     "/{transaction_id}",
     response_model=APIResponse[TransactionOut],
     status_code=status.HTTP_200_OK,
-    summary="",
-    description="",
+    summary="Update transaction",
+    description="Updates an existing transaction's details and attachments.",
 )
 def update_transaction(
     transaction_id: int,
@@ -107,8 +107,8 @@ def update_transaction(
     "/{transaction_id}",
     status_code=status.HTTP_200_OK,
     response_model=APIResponse[None],
-    summary="",
-    description="",
+    summary="Delete transaction",
+    description="Permanently deletes a transaction and removes its associations.",
 )
 def delete_transaction(
     transaction_id: int,
