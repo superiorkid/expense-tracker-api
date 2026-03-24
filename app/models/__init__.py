@@ -7,3 +7,4 @@ from .saving_goal import SavingGoal
 from .notification import Notification
 from .data_export_log import DataExportLog
 from .transaction_attachment import TransactionAttachment
+from .saving_transaction import SavingTransaction
