@@ -134,10 +134,8 @@ def delete_saving_transaction_service(
     saving_transaction = (
         db.query(SavingTransaction)
         .filter(
-            and_(
-                SavingTransaction.id == transaction_id,
-                SavingTransaction.user_id == current_user.id,
-            )
+            SavingTransaction.id == transaction_id,
+            SavingTransaction.user_id == current_user.id,
         )
         .first()
     )
@@ -145,21 +143,29 @@ def delete_saving_transaction_service(
     if not saving_transaction:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Saving transaction not found or you do not have permission to access it.",
+            detail="Saving transaction not found or access denied.",
         )
 
+    goal = (
+        db.query(SavingGoal).filter(SavingGoal.id == saving_transaction.goal_id).first()
+    )
+
     try:
+        if goal:
+            goal.current_amount -= saving_transaction.amount
+
         db.delete(saving_transaction)
         db.commit()
-    except IntegrityError:
+
+    except IntegrityError as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete saving transaction due to related data",
+            detail="Cannot delete this transaction because it is being referenced by other records.",
         )
-    except Exception:
+    except Exception as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unexpected error occurred while deleting saving transaction",
+            detail="An unexpected error occurred while updating the goal balance.",
         )
