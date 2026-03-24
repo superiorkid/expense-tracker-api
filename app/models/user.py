@@ -48,6 +48,9 @@ class User(Base):
     saving_goals: Mapped[List["SavingGoal"]] = relationship(back_populates="user")
     notifications: Mapped[List["Notification"]] = relationship(back_populates="user")
     data_exports: Mapped[List["DataExportLog"]] = relationship(back_populates="user")
+    saving_transactions: Mapped[List["SavingTransaction"]] = relationship(
+        back_populates="user"
+    )
 
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),

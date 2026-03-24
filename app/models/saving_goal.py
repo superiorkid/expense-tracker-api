@@ -1,5 +1,5 @@
 from sqlalchemy.ext.hybrid import hybrid_property
-from typing import Optional
+from typing import Optional, List
 from decimal import Decimal
 from datetime import datetime, date
 from sqlalchemy import (
@@ -44,6 +44,10 @@ class SavingGoal(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     user: Mapped["User"] = relationship(back_populates="saving_goals")
+
+    transactions: Mapped[List["SavingTransaction"]] = relationship(
+        back_populates="goal"
+    )
 
     @hybrid_property
     def is_reached(self) -> bool:

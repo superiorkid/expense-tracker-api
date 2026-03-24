@@ -39,6 +39,7 @@ from app.models import (
     notification,
     data_export_log,
     transaction_attachment,
+    saving_transaction,
 )
 
 target_metadata = Base.metadata
