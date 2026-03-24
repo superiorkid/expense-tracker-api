@@ -1,3 +1,4 @@
+from app.schemas.saving_transaction import SavingTransactionOut
 from app.schemas.saving_goal import SavingGoalOut
 from app.schemas.budget import BudgetDetailOut, BudgetListOut
 from app.schemas.user import UserOut
@@ -17,3 +18,4 @@ UserOut.model_rebuild()
 BudgetDetailOut.model_rebuild()
 BudgetListOut.model_rebuild()
 SavingGoalOut.model_rebuild()
+SavingTransactionOut.model_rebuild()
