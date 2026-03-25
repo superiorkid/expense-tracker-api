@@ -1,3 +1,4 @@
+from app.api.v1.recurring_transaction import recurring_transaction_router_v1
 from app.api.v1.saving_transactions import saving_transaction_router_v1
 from app.api.v1.saving_goals import saving_goals_router_v1
 from app.api.v1.budgets import budgets_router_v1
@@ -35,3 +36,6 @@ app.include_router(transactions_router_v1, prefix="/api/v1/transactions")
 app.include_router(budgets_router_v1, prefix="/api/v1/budgets")
 app.include_router(saving_goals_router_v1, prefix="/api/v1/saving-goals")
 app.include_router(saving_transaction_router_v1, prefix="/api/v1/saving-transactions")
+app.include_router(
+    recurring_transaction_router_v1, prefix="/api/v1/recurring-transactions"
+)

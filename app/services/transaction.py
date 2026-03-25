@@ -1,6 +1,7 @@
+from app.services.recurring_transaction import calculate_next_occurrence
 from sqlalchemy import or_
 from app.utils.response import success_response
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Union
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, exc
@@ -10,19 +11,44 @@ from app.models.transaction import Transaction
 from app.schemas.user import UserOut
 from app.schemas.transaction import CreateTransaction, UpdateTransaction
 from app.models.category import Category
+from app.models.recurring_transaction import RecurringTransaction
 
 
 def create_transaction_service(
     payload: CreateTransaction, db: Session, current_user: UserOut
 ):
-    data = payload.model_dump(exclude={"attachment_ids"}, exclude_unset=True)
-    attachment_ids = payload.attachment_ids or []
-
-    new_transaction = Transaction(**data, user_id=current_user.id)
-
     try:
-        db.add(new_transaction)
+        data = payload.model_dump(
+            exclude={"attachment_ids", "recurring"}, exclude_unset=True
+        )
+        attachment_ids = payload.attachment_ids or []
+        recurring: Union[RecurringTransaction, None] = None
 
+        if payload.recurring:
+            start_date = payload.recurring.start_date
+
+            recurring = RecurringTransaction(
+                amount=payload.amount,
+                type=payload.type,
+                description=payload.description,
+                category_id=payload.category_id,
+                frequency=payload.recurring.frequency,
+                start_date=payload.recurring.start_date,
+                end_date=payload.recurring.end_date,
+                next_occurrence=calculate_next_occurrence(
+                    start_date, payload.recurring.frequency
+                ),
+                user_id=current_user.id,
+            )
+            db.add(recurring)
+            db.flush()  # get recurring.id
+
+        new_transaction = Transaction(
+            **data,
+            user_id=current_user.id,
+            recurring_id=recurring.id if recurring else None,
+        )
+        db.add(new_transaction)
         # Flush sends the data to the DB and generates the new_transaction.id
         # without finishing the actual SQL transaction yet.
         db.flush()
@@ -35,7 +61,13 @@ def create_transaction_service(
         db.commit()
         db.refresh(new_transaction)
         return new_transaction
-    except Exception as e:
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Database integrity error (possibly invalid foreign key or duplicate data)",
+        )
+    except Exception:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

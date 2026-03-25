@@ -1,4 +1,5 @@
 from __future__ import annotations
+from app.schemas.recurring import CreateRecurring
 
 from app.models.transaction import TransactionType
 from decimal import Decimal
@@ -17,12 +18,12 @@ class CreateTransaction(BaseModel):
         default_factory=date.today, description="Date of the transaction"
     )
     category_id: Optional[int] = Field(None, description="The ID of the category")
-    recurring_id: Optional[int] = Field(None)
     attachment_ids: Optional[List[int]] = Field(
         None,
         description="List of pre-uploaded attachment IDs to associate with this transaction",
         min_length=1,
     )
+    recurring: Optional[CreateRecurring] = None
 
     @field_validator("amount", mode="before")
     @classmethod
