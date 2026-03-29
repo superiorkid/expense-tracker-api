@@ -29,7 +29,7 @@ class RecurringOut(BaseModel):
     type: TransactionType
     description: Optional[str] = None
     frequency: Frequency
-    start_time: datetime
+    start_date: date
     end_date: Optional[datetime] = None
     next_occurrence: datetime
     is_active: bool
@@ -39,7 +39,6 @@ class RecurringOut(BaseModel):
     user: Optional["UserOut"] = None
     category_id: int
     category: Optional["CategoryOut"] = None
-    transactions: List["TransactionOut"] = []
 
     class Config:
         from_attributes = True

@@ -2,7 +2,10 @@ from sqlalchemy.orm import Session
 from typing import Annotated
 from fastapi import APIRouter, status, Depends
 
-from app.services.saving_transaction import delete_saving_transaction_service
+from app.services.saving_transaction import (
+    delete_saving_transaction_service,
+    detail_saving_transaction_service,
+)
 from app.utils.response import success_response
 from app.schemas.user import UserOut
 from app.api.deps import get_db, get_current_active_user
@@ -24,7 +27,7 @@ def detail_saving_transaction(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
 ):
-    saving_transaction = detail_saving_transaction(
+    saving_transaction = detail_saving_transaction_service(
         transaction_id=transaction_id, db=db, current_user=current_user
     )
     return success_response(data=saving_transaction, message="")
