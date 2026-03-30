@@ -1,3 +1,5 @@
+from app.core.redis import redis_client
+from redis import Redis
 import jwt
 
 from functools import lru_cache
@@ -50,3 +52,7 @@ async def get_current_active_user(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     return current_user
+
+
+async def get_redis() -> Redis:
+    return redis_client.get_client()

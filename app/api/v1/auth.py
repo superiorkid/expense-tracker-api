@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.utils.response import success_response
 from app.schemas.response import APIResponse
-from app.core.security import get_password_hash, create_access_token
 from app.api.deps import get_db, get_configs
 from app.models.user import User
 from app.schemas.user import UserCreate, UserOut

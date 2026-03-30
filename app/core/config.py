@@ -16,9 +16,14 @@ class Config(BaseSettings):
 
     default_category_color: str = "#0000FF"
 
+    resend_api_key: str
+    default_from_email: str
+
+    redis_url: str
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 
 @lru_cache
-def get_configs():
+def get_configs() -> Config:
     return Config()  # ty:ignore[missing-argument]

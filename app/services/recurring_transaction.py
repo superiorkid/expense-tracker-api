@@ -102,3 +102,22 @@ def calculate_next_occurrence(current_date: date, frequency: Frequency) -> datet
         return current_date + relativedelta(years=1)
 
     return current_date
+
+
+def should_generate_transaction(recurring, today):
+    if recurring.frequency == "daily":
+        return True
+
+    if recurring.frequency == "weekly":
+        return today.weekday() == recurring.start_date.weekday()
+
+    if recurring.frequency == "monthly":
+        return today.day == recurring.start_date.day
+
+    if recurring.frequency == "yearly":
+        return (
+            today.day == recurring.start_date.day
+            and today.month == recurring.start_date.month
+        )
+
+    return False

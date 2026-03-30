@@ -9,14 +9,14 @@ from app.schemas.token import Token
 from app.core.config import Config
 from app.schemas.user import UserCreate
 from app.models.user import User
-from app.core.security import verify_password, get_password_hash, create_access_token
+from app.core.security import security
 
 
 def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
     user = db.query(User).filter(User.email == email).first()
     if not user or not user.hashed_password:
         return None
-    if not verify_password(password, user.hashed_password):
+    if not security.verify_password(password, user.hashed_password):
         return None
     return user
 
@@ -37,7 +37,7 @@ def create_new_user(db: Session, payload: UserCreate) -> User:
     new_user = User(
         email=payload.email,
         username=payload.username,
-        hashed_password=get_password_hash(payload.password),
+        hashed_password=security.get_password_hash(payload.password),
         verified_at=datetime.datetime.now(),  # TODO: now verified all user, later we implemented email verification
     )
 
@@ -67,7 +67,7 @@ def get_access_token(db: Session, form_data: OAuth2PasswordRequestForm, config=C
     access_token_expires = datetime.timedelta(
         minutes=config.access_token_expire_minutes
     )
-    access_token = create_access_token(
+    access_token = security.create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
     return Token(access_token=access_token, token_type="bearer")
