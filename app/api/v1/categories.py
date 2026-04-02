@@ -1,3 +1,4 @@
+from app.services.cache import CacheService
 from sqlalchemy.orm import Session
 from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, status, Query
@@ -14,7 +15,7 @@ from app.services.category import (
 from app.schemas.user import UserOut
 from app.schemas.response import APIResponse
 from app.schemas.category import CreateCategory, CategoryOut, UpdateCategory
-from app.api.deps import get_db, get_current_active_user, rate_limit
+from app.api.deps import get_db, get_current_active_user, rate_limit, get_cache
 from app.utils.pagination import build_pagination_meta
 
 
@@ -55,7 +56,7 @@ def create_category(
         "Supports filtering by name via the search parameter."
     ),
 )
-def list_categories(
+async def list_categories(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
     search: Annotated[
@@ -63,15 +64,18 @@ def list_categories(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=60, window=60)),
 ):
-    categories, total_categories = list_categories_service(
-        db=db, current_user=current_user, search=search, page=page, size=size
-    )
-    meta = build_pagination_meta(page=page, limit=size, total=total_categories)
-    return success_response(
-        data=categories, message="Categories retrieved successfully", meta=meta
-    )
+    cache_key = f"cat_list:{current_user.id}:p{page}:s{size}:q{search or 'none'}"
+
+    def fetch():
+        cats, total = list_categories_service(db, current_user, search, page, size)
+        return {"categories": cats, "total": total}
+
+    result = await cache.remember(cache_key, 3600, fetch)
+    meta = build_pagination_meta(page=page, limit=size, total=result["total"])
+    return success_response(data=result["categories"], meta=meta)
 
 
 @categories_router_v1.get(

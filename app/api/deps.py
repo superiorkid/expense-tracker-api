@@ -1,3 +1,4 @@
+from app.services.cache import CacheService
 import time
 from app.services.rate_limiter import RateLimiter
 from app.core.redis import redis_client
@@ -79,3 +80,7 @@ def rate_limit(limit: int, window: int):
         return result
 
     return dependency
+
+
+async def get_cache(redis: Redis = Depends(get_redis)) -> CacheService:
+    return CacheService(redis)
