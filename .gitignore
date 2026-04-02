@@ -10,3 +10,10 @@ wheels/
 .venv
 
 .env
+
+# SQLite WAL files
+*.db-wal
+*.db-shm
+
+# Cron state database
+cron_state.db
