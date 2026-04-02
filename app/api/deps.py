@@ -1,10 +1,12 @@
+import time
+from app.services.rate_limiter import RateLimiter
 from app.core.redis import redis_client
-from redis import Redis
+from redis.asyncio import Redis
 import jwt
 
 from functools import lru_cache
 from typing import Annotated
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -55,4 +57,25 @@ async def get_current_active_user(
 
 
 async def get_redis() -> Redis:
-    return redis_client.get_client()
+    return redis_client.client
+
+
+def rate_limit(limit: int, window: int):
+    async def dependency(
+        request: Request,
+        redis: Redis = Depends(get_redis),
+    ):
+        limiter = RateLimiter(redis)
+        client_ip = request.client.host if request.client else "unknown"
+
+        result = await limiter.check_rate_limit(f"api:{client_ip}", limit, window)
+
+        if not result["allowed"]:
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded",
+            )
+
+        return result
+
+    return dependency

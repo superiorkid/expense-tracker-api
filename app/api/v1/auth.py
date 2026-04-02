@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.utils.response import success_response
 from app.schemas.response import APIResponse
-from app.api.deps import get_db, get_configs
+from app.api.deps import get_db, get_configs, rate_limit
 from app.models.user import User
 from app.schemas.user import UserCreate, UserOut
 from app.core.config import Config
@@ -24,7 +24,11 @@ auth_router_v1 = APIRouter(tags=["Authentication"])
     response_model=APIResponse[UserOut],
     status_code=status.HTTP_201_CREATED,
 )
-def register(payload: UserCreate, db: Annotated[Session, Depends(get_db)]):
+def register(
+    payload: UserCreate,
+    db: Annotated[Session, Depends(get_db)],
+    _: dict = Depends(rate_limit(limit=5, window=3600)),
+):
     user = create_new_user(db, payload)
     return success_response(data=user, message="User account created successfully")
 
@@ -40,6 +44,7 @@ def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: Annotated[Session, Depends(get_db)],
     config: Annotated[Config, Depends(get_configs)],
+    _: dict = Depends(rate_limit(limit=10, window=900)),
 ) -> Token:
     token = get_access_token(db=db, form_data=form_data, config=config)
     return success_response(

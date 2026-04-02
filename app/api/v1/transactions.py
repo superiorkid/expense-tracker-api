@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from typing import Annotated, List, Optional
 
 from app.schemas.user import UserOut
-from app.api.deps import get_db, get_current_active_user
+from app.api.deps import get_db, get_current_active_user, rate_limit
 from app.schemas.transaction import CreateTransaction, TransactionOut, UpdateTransaction
 from app.schemas.response import APIResponse
 from app.utils.pagination import build_pagination_meta
@@ -34,6 +34,7 @@ def create_transaction(
     payload: CreateTransaction,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=20, window=60)),
 ):
     transaction = create_transaction_service(
         payload=payload, db=db, current_user=current_user
@@ -56,6 +57,7 @@ def list_transactions(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    _: dict = Depends(rate_limit(limit=40, window=60)),
 ):
     transactions, total_transactions = list_transactions_service(
         db=db, current_user=current_user, search=search, page=page, size=size
@@ -77,6 +79,7 @@ def upload_transaction_attachment(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
     files: Annotated[List[UploadFile], File(...)],
+    _: dict = Depends(rate_limit(limit=5, window=60)),
 ):
     attachments = upload_transaction_attachments_service(files=files, db=db)
     return success_response(
@@ -95,6 +98,7 @@ def detail_transaction(
     transaction_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=60, window=60)),
 ):
     transaction = detail_transaction_service(
         transaction_id=transaction_id, db=db, current_user=current_user
@@ -116,6 +120,7 @@ def update_transaction(
     payload: UpdateTransaction,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=20, window=60)),
 ):
     transaction = update_transaction_service(
         transaction_id=transaction_id, payload=payload, db=db, current_user=current_user
@@ -134,6 +139,7 @@ def delete_transaction(
     transaction_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=20, window=60)),
 ):
     delete_transaction_service(
         db=db, transaction_id=transaction_id, current_user=current_user

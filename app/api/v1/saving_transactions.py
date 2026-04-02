@@ -8,7 +8,7 @@ from app.services.saving_transaction import (
 )
 from app.utils.response import success_response
 from app.schemas.user import UserOut
-from app.api.deps import get_db, get_current_active_user
+from app.api.deps import get_db, get_current_active_user, rate_limit
 from app.schemas.saving_transaction import SavingTransactionOut
 from app.schemas.response import APIResponse
 
@@ -26,6 +26,7 @@ def detail_saving_transaction(
     transaction_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=60, window=60)),
 ):
     saving_transaction = detail_saving_transaction_service(
         transaction_id=transaction_id, db=db, current_user=current_user
@@ -44,6 +45,7 @@ def delete_saving_transaction(
     transaction_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     delete_saving_transaction_service(
         db=db, transaction_id=transaction_id, current_user=current_user

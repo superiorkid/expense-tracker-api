@@ -14,7 +14,7 @@ from app.services.category import (
 from app.schemas.user import UserOut
 from app.schemas.response import APIResponse
 from app.schemas.category import CreateCategory, CategoryOut, UpdateCategory
-from app.api.deps import get_db, get_current_active_user
+from app.api.deps import get_db, get_current_active_user, rate_limit
 from app.utils.pagination import build_pagination_meta
 
 
@@ -36,6 +36,7 @@ def create_category(
     config: Annotated[Config, Depends(get_configs)],
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     category = new_category_service(
         payload=payload, current_user=current_user, config=config, db=db
@@ -62,6 +63,7 @@ def list_categories(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    _: dict = Depends(rate_limit(limit=60, window=60)),
 ):
     categories, total_categories = list_categories_service(
         db=db, current_user=current_user, search=search, page=page, size=size
@@ -83,6 +85,7 @@ def detail_category(
     category_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=100, window=60)),
 ):
     category = detail_category_service(
         db=db, current_user=current_user, category_id=category_id
@@ -107,6 +110,7 @@ def update_category(
     payload: UpdateCategory,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=15, window=60)),
 ):
     category = update_category_service(
         db=db, payload=payload, category_id=category_id, current_user=current_user
@@ -128,6 +132,7 @@ def delete_category(
     category_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=15, window=60)),
 ):
     delete_category_service(db=db, category_id=category_id, current_user=current_user)
     return success_response(data=None, message="Category deleted successfully")

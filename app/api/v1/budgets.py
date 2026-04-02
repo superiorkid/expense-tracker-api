@@ -21,7 +21,7 @@ from app.services.budget import (
     budget_transactions_service,
 )
 from app.schemas.user import UserOut
-from app.api.deps import get_db, get_current_active_user
+from app.api.deps import get_db, get_current_active_user, rate_limit
 
 
 budgets_router_v1 = APIRouter(tags=["Budgets"])
@@ -38,6 +38,7 @@ def create_budget(
     payload: CreateBudget,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     budget = create_budget_service(payload=payload, db=db, current_user=current_user)
     return success_response(data=budget, message="Budget created successfully")
@@ -58,6 +59,7 @@ def list_budgets(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    _: dict = Depends(rate_limit(limit=40, window=60)),
 ):
     budgets, total_budgets = list_budgets_service(
         db=db, current_user=current_user, search=search, page=page, size=size
@@ -84,6 +86,7 @@ def detail_budget(
     budget_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=40, window=60)),
 ):
     budget = detail_budget_service(
         budget_id=budget_id, db=db, current_user=current_user
@@ -105,6 +108,7 @@ def update_budget(
     payload: UpdateBudget,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     budget = update_budget_service(
         db=db, current_user=current_user, budget_id=budget_id, payload=payload
@@ -123,6 +127,7 @@ def delete_budget(
     budget_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=5, window=60)),
 ):
     delete_budget_service(budget_id=budget_id, db=db, current_user=current_user)
     return success_response(data=None, message="Budget deleted successfully")
@@ -144,6 +149,7 @@ def budget_transactions(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    _: dict = Depends(rate_limit(limit=30, window=60)),
 ):
     transactions, total_transactions = budget_transactions_service(
         budget_id=budget_id,
