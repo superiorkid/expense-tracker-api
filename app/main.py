@@ -26,8 +26,6 @@ def create_application() -> FastAPI:
         lifespan=lifespan,
     )
 
-    setup_crons(application)
-
     application.add_middleware(
         CORSMiddleware,
         allow_origins=config.origins.split(","),
@@ -37,6 +35,8 @@ def create_application() -> FastAPI:
 
     application.include_router(get_cron_router(), prefix="/api")
     application.include_router(api_router, prefix="/api/v1")
+
+    setup_crons(application)
 
     return application
 

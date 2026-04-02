@@ -11,9 +11,12 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.api.deps import get_db
 
 
+# TODO: change sqllite to redis
 def setup_crons(app: FastAPI):
-    state = RedisStateBackend(redis_client=redis_client.client)
-    crons = Crons(app, state_backend=state)
+    # state = RedisStateBackend(redis_client=redis_client.client)
+    # crons = Crons(app, state_backend=state)
+
+    crons = Crons(app)
 
     @crons.cron("* * * * *", name="test-cron")
     async def test():

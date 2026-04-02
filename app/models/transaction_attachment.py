@@ -18,7 +18,7 @@ class TransactionAttachment(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     transaction_id: Mapped[int] = mapped_column(
-        ForeignKey("transactions.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("transactions.id", ondelete="CASCADE"), nullable=True, index=True
     )
     transaction: Mapped["Transaction"] = relationship(back_populates="attachments")
 

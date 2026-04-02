@@ -1,8 +1,17 @@
+from concurrent.futures import ThreadPoolExecutor
+from imagekitio.types.file_upload_response import FileUploadResponse
+import base64
+from app.core.imagekit import (
+    ALLOWED_TRANSACTION_ATTACHMENT_TYPES,
+    MAX_TRANSACTION_ATTACHMENT_SIZES,
+    imagekit,
+)
+from app.core.field_encryption import field_encryption
 from app.services.recurring_transaction import calculate_next_occurrence
 from sqlalchemy import or_
 from app.utils.response import success_response
 from typing import Optional, List, Tuple, Union
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, UploadFile
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, exc
 
@@ -21,6 +30,11 @@ def create_transaction_service(
         data = payload.model_dump(
             exclude={"attachment_ids", "recurring"}, exclude_unset=True
         )
+
+        description = data.get("description")
+        if description:
+            data["description"] = field_encryption.encrypt_text(description)
+
         attachment_ids = payload.attachment_ids or []
         recurring: Union[RecurringTransaction, None] = None
 
@@ -30,7 +44,7 @@ def create_transaction_service(
             recurring = RecurringTransaction(
                 amount=payload.amount,
                 type=payload.type,
-                description=payload.description,
+                description=data.get("description"),
                 category_id=payload.category_id,
                 frequency=payload.recurring.frequency,
                 start_date=payload.recurring.start_date,
@@ -91,10 +105,7 @@ def list_transactions_service(
     if search:
         search_filter = f"%{search}%"
         query = query.filter(
-            or_(
-                Transaction.description.ilike(search_filter),
-                Category.name.ilike(search_filter),
-            )
+            Category.name.ilike(search_filter),
         )
 
     total_transactions = query.count()
@@ -111,6 +122,17 @@ def list_transactions_service(
         .limit(size)
         .all()
     )
+
+    for transaction in transactions:
+        if transaction.description:
+            transaction.description = field_encryption.decrypt_text(
+                transaction.description
+            )
+
+        if transaction.recurring and transaction.recurring.description:
+            transaction.recurring.description = field_encryption.decrypt_text(
+                transaction.recurring.description
+            )
 
     return transactions, total_transactions
 
@@ -135,6 +157,14 @@ def detail_transaction_service(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Transaction with ID {transaction_id} not found or access denied.",
+        )
+
+    if transaction.description:
+        transaction.description = field_encryption.decrypt_text(transaction.description)
+
+    if transaction.recurring and transaction.recurring.description:
+        transaction.recurring.description = field_encryption.decrypt_text(
+            transaction.recurring.description
         )
 
     return transaction
@@ -210,3 +240,46 @@ def delete_transaction_service(transaction_id: int, db: Session, current_user: U
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unexpected error occurred while deleting transaction",
         )
+
+
+executor = ThreadPoolExecutor()
+
+
+def upload_transaction_attachments_service(files: List[UploadFile], db: Session):
+    attachments: List[TransactionAttachment] = []
+
+    for file in files:
+        if file.content_type not in ALLOWED_TRANSACTION_ATTACHMENT_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unsupported file type: {file.content_type}",
+            )
+
+        contents = file.file.read()
+        if len(contents) > MAX_TRANSACTION_ATTACHMENT_SIZES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="File exceed 5mb limits",
+            )
+
+        upload: FileUploadResponse = imagekit.files.upload(
+            file=contents,
+            file_name=file.filename if file.filename else "default",
+            folder="/fastapi-expense",
+        )
+
+        attachment = TransactionAttachment(
+            file_url=upload.file_path,
+            file_type=upload.file_type,
+            file_size=upload.size,
+            file_name=upload.name,
+        )
+
+        db.add(attachment)
+        attachments.append(attachment)
+
+    db.commit()
+    for attachment in attachments:
+        db.refresh(attachment)
+
+    return attachments

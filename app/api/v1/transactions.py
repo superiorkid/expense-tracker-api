@@ -1,4 +1,5 @@
-from fastapi import APIRouter, status, Depends, Query
+from app.schemas.attachment import AttachmentOut
+from fastapi import APIRouter, status, Depends, Query, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import Annotated, List, Optional
 
@@ -15,6 +16,7 @@ from app.services.transaction import (
     detail_transaction_service,
     update_transaction_service,
     delete_transaction_service,
+    upload_transaction_attachments_service,
 )
 
 
@@ -61,6 +63,24 @@ def list_transactions(
     meta = build_pagination_meta(page=page, limit=size, total=total_transactions)
     return success_response(
         data=transactions, message="Transactions retrivied successfully", meta=meta
+    )
+
+
+@transactions_router_v1.post(
+    "/attachments",
+    status_code=status.HTTP_201_CREATED,
+    response_model=APIResponse[List[AttachmentOut]],
+    summary="",
+    description="",
+)
+def upload_transaction_attachment(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    files: Annotated[List[UploadFile], File(...)],
+):
+    attachments = upload_transaction_attachments_service(files=files, db=db)
+    return success_response(
+        data=attachments, message="Attachments uploaded successfully"
     )
 
 

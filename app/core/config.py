@@ -21,6 +21,12 @@ class Config(BaseSettings):
 
     redis_url: str
 
+    field_encryption_key: str
+
+    imagekit_private_key: str
+    imagekit_public_key: str
+    imagekit_url_endpoint: str
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

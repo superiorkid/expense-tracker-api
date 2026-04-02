@@ -12,8 +12,8 @@ class AttachmentOut(BaseModel):
     file_name: Optional[str]
     file_size: int
     uploaded_at: datetime
-    transaction_id: int
-    transaction: Optional["TransactionOut"] = None
+    transaction_id: Optional[int]
+    # transaction: Optional["TransactionOut"] = None
 
     class Config:
         from_attributes = True
