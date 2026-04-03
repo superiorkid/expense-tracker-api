@@ -42,6 +42,8 @@ async def create_transaction(
         payload=payload, db=db, current_user=current_user
     )
     await cache.flush_pattern(f"tx_list:{current_user.id}:*")
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
+    await cache.delete(f"budget_detail:{current_user.id}:*")
     return success_response(data=transaction, message="Create transaction successfully")
 
 
@@ -148,6 +150,9 @@ async def update_transaction(
     await cache.delete(f"tx_detail:{current_user.id}:{transaction_id}")
     await cache.flush_pattern(f"tx_list:{current_user.id}:*")
 
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
+    await cache.delete(f"budget_detail:{current_user.id}:*")
+
     return success_response(data=transaction, message="")
 
 
@@ -171,4 +176,8 @@ async def delete_transaction(
 
     await cache.delete(f"tx_detail:{current_user.id}:{transaction_id}")
     await cache.flush_pattern(f"tx_list:{current_user.id}:*")
+
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
+    await cache.delete(f"budget_detail:{current_user.id}:*")
+
     return success_response(data=None, message="Transaction deleted successfully")

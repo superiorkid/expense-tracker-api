@@ -1,3 +1,4 @@
+from app.services.cache import CacheService
 from app.schemas.transaction import TransactionOut
 from sqlalchemy.orm import Session
 from typing import Annotated, List, Optional
@@ -21,7 +22,7 @@ from app.services.budget import (
     budget_transactions_service,
 )
 from app.schemas.user import UserOut
-from app.api.deps import get_db, get_current_active_user, rate_limit
+from app.api.deps import get_db, get_current_active_user, rate_limit, get_cache
 
 
 budgets_router_v1 = APIRouter(tags=["Budgets"])
@@ -34,13 +35,15 @@ budgets_router_v1 = APIRouter(tags=["Budgets"])
     summary="Create a new budget",
     description="Sets up a spending limit for a specific category and time period.",
 )
-def create_budget(
+async def create_budget(
     payload: CreateBudget,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     budget = create_budget_service(payload=payload, db=db, current_user=current_user)
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
     return success_response(data=budget, message="Budget created successfully")
 
 
@@ -51,7 +54,7 @@ def create_budget(
     summary="List all budgets",
     description="Retrieves a paginated list of all active and past budgets for the user.",
 )
-def list_budgets(
+async def list_budgets(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
     search: Annotated[
@@ -59,14 +62,19 @@ def list_budgets(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=40, window=60)),
 ):
-    budgets, total_budgets = list_budgets_service(
-        db=db, current_user=current_user, search=search, page=page, size=size
-    )
-    meta = build_pagination_meta(page=page, limit=size, total=total_budgets)
+    cache_key = f"budget_list:{current_user.id}:p{page}:s{size}:q{search or 'none'}"
+
+    def fetch():
+        budgets, total = list_budgets_service(db, current_user, search, page, size)
+        return {"budgets": budgets, "total": total}
+
+    result = await cache.remember(cache_key, 300, fetch)
+    meta = build_pagination_meta(page=page, limit=size, total=result["total"])
     return success_response(
-        data=budgets, message="Budgets retrieved successfully", meta=meta
+        data=result["budgets"], message="Budgets retrieved successfully", meta=meta
     )
 
 
@@ -82,14 +90,16 @@ def list_budgets(
     summary="Get budget details",
     description="Retrieves full details for a specific budget, including current spending progress.",
 )
-def detail_budget(
+async def detail_budget(
     budget_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=40, window=60)),
 ):
-    budget = detail_budget_service(
-        budget_id=budget_id, db=db, current_user=current_user
+    cache_key = f"budget_detail:{current_user.id}:{budget_id}"
+    budget = await cache.remember(
+        cache_key, 300, lambda: detail_budget_service(budget_id, db, current_user)
     )
     return success_response(
         data=budget, message="Budget details retrieved successfully"
@@ -103,16 +113,19 @@ def detail_budget(
     summary="Update a budget",
     description="Updates the limit amount or time period of an existing budget.",
 )
-def update_budget(
+async def update_budget(
     budget_id: int,
     payload: UpdateBudget,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     budget = update_budget_service(
         db=db, current_user=current_user, budget_id=budget_id, payload=payload
     )
+    await cache.delete(f"budget_detail:{current_user.id}:{budget_id}")
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
     return success_response(data=budget, message="Budget updated successfully")
 
 
@@ -123,13 +136,19 @@ def update_budget(
     summary="Delete a budget",
     description="Permanently removes a budget record. Historical transactions are not deleted.",
 )
-def delete_budget(
+async def delete_budget(
     budget_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=5, window=60)),
 ):
     delete_budget_service(budget_id=budget_id, db=db, current_user=current_user)
+
+    await cache.delete(f"budget_detail:{current_user.id}:{budget_id}")
+    await cache.flush_pattern(f"budget_list:{current_user.id}:*")
+    await cache.flush_pattern(f"budget_txs:{current_user.id}:{budget_id}:*")
+
     return success_response(data=None, message="Budget deleted successfully")
 
 
@@ -140,7 +159,7 @@ def delete_budget(
     summary="Get transactions for a budget",
     description="Lists all individual transactions that are currently consuming this budget.",
 )
-def budget_transactions(
+async def budget_transactions(
     budget_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
@@ -149,19 +168,21 @@ def budget_transactions(
     ] = None,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=30, window=60)),
 ):
-    transactions, total_transactions = budget_transactions_service(
-        budget_id=budget_id,
-        db=db,
-        current_user=current_user,
-        search=search,
-        page=page,
-        size=size,
-    )
-    meta = build_pagination_meta(page=page, limit=size, total=total_transactions)
+    cache_key = f"budget_txs:{current_user.id}:{budget_id}:p{page}:s{size}"
+
+    def fetch():
+        txs, total = budget_transactions_service(
+            budget_id, db, current_user, search, page, size
+        )
+        return {"transactions": txs, "total": total}
+
+    result = await cache.remember(cache_key, 300, fetch)
+    meta = build_pagination_meta(page=page, limit=size, total=result["total"])
     return success_response(
-        data=transactions,
+        data=result["transactions"],
         message="Budget transactions retrieved successfully",
         meta=meta,
     )

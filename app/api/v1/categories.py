@@ -32,16 +32,18 @@ categories_router_v1 = APIRouter(tags=["Categories"])
         "The category name must be unique within the user's scope."
     ),
 )
-def create_category(
+async def create_category(
     payload: CreateCategory,
     config: Annotated[Config, Depends(get_configs)],
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=10, window=60)),
 ):
     category = new_category_service(
         payload=payload, current_user=current_user, config=config, db=db
     )
+    await cache.flush_pattern(f"cat_list:{current_user.id}:*")
     return success_response(data=category, message="Category created successfully")
 
 
@@ -85,14 +87,17 @@ async def list_categories(
     summary="Get category details",
     description="Retrieves full details for a specific category by its ID. Users can access global categories or their own custom categories.",
 )
-def detail_category(
+async def detail_category(
     category_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=100, window=60)),
 ):
-    category = detail_category_service(
-        db=db, current_user=current_user, category_id=category_id
+    cache_key = f"cat_detail:{current_user.id}:{category_id}"
+
+    category = await cache.remember(
+        cache_key, 3600, lambda: detail_category_service(db, current_user, category_id)
     )
     return success_response(
         data=category, message="Category details retrieved successfully"
@@ -109,16 +114,22 @@ def detail_category(
         "that you created. Global system categories cannot be modified."
     ),
 )
-def update_category(
+async def update_category(
     category_id: int,
     payload: UpdateCategory,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=15, window=60)),
 ):
     category = update_category_service(
         db=db, payload=payload, category_id=category_id, current_user=current_user
     )
+
+    await cache.delete(f"cat_detail:{current_user.id}:{category_id}")
+    await cache.flush_pattern(f"cat_list:{current_user.id}:*")
+    await cache.flush_pattern(f"tx_list:{current_user.id}:*")
+
     return success_response(data=category, message="Category updated successfully")
 
 
@@ -132,11 +143,17 @@ def update_category(
         "Global system categories cannot be deleted."
     ),
 )
-def delete_category(
+async def delete_category(
     category_id: int,
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    cache: CacheService = Depends(get_cache),
     _: dict = Depends(rate_limit(limit=15, window=60)),
 ):
     delete_category_service(db=db, category_id=category_id, current_user=current_user)
+
+    await cache.delete(f"cat_detail:{current_user.id}:{category_id}")
+    await cache.flush_pattern(f"cat_list:{current_user.id}:*")
+    await cache.flush_pattern(f"tx_list:{current_user.id}:*")
+
     return success_response(data=None, message="Category deleted successfully")
