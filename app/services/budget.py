@@ -1,3 +1,5 @@
+from decimal import Decimal
+from datetime import datetime, timezone
 from sqlalchemy import and_, func
 from typing import Optional, Tuple, List
 from fastapi import HTTPException, status
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.budget import Budget
 from app.schemas.user import UserOut
-from app.models.transaction import Transaction
+from app.models.transaction import Transaction, TransactionType
 from app.schemas.budget import CreateBudget, UpdateBudget
 
 
@@ -217,3 +219,22 @@ def budget_transactions_service(
     )
 
     return transactions, total_transactions
+
+
+def calculate_budget_spent(db: Session, budget) -> Decimal:
+    now = datetime.now(timezone.utc)
+
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    spent = (
+        db.query(func.coalesce(func.sum(Transaction.amount), 0))
+        .filter(
+            Transaction.user_id == budget.user_id,
+            Transaction.category_id == budget.category_id,
+            Transaction.type == TransactionType.EXPENSE,
+            Transaction.transaction_date >= start_of_month,
+        )
+        .scalar()
+    )
+
+    return Decimal(spent)

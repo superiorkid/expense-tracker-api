@@ -1,7 +1,7 @@
+from app.core.crons.setup import setup_crons
 from app.core.redis import redis_client, lifespan
 from fastapi.concurrency import asynccontextmanager
 from app.api import api_router
-from app.core.crons import setup_crons
 from app.api.v1.saving_transactions import saving_transaction_router_v1
 from app.api.v1.saving_goals import saving_goals_router_v1
 from app.api.v1.budgets import budgets_router_v1

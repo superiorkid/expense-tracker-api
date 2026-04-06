@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 import secrets
 
 from functools import lru_cache
@@ -26,6 +27,13 @@ class Config(BaseSettings):
     imagekit_private_key: str
     imagekit_public_key: str
     imagekit_url_endpoint: str
+
+    mail_username: str
+    mail_password: SecretStr
+    mail_from: str
+    mail_port: int
+    mail_server: str
+    mail_from_name: str
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
