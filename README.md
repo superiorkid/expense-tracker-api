@@ -46,3 +46,6 @@ The API is designed with a **clean modular architecture** separating routers, se
 * **Data Export**
 
   * Export financial reports such as transactions, budgets, and summaries in CSV format
+
+* **OCR**
+    * support scan receipt / OCR
