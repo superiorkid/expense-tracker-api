@@ -35,6 +35,10 @@ class Config(BaseSettings):
     mail_server: str
     mail_from_name: str
 
+    openai_api_key: str
+    openai_base_url: str
+    openai_model: str
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

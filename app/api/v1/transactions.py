@@ -91,7 +91,7 @@ async def list_transactions(
 )
 def upload_transaction_attachment(
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _current_user: Annotated[UserOut, Depends(get_current_active_user)],
     files: Annotated[List[UploadFile], File(...)],
     _: dict = Depends(rate_limit(limit=5, window=60)),
 ):

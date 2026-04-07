@@ -9,6 +9,7 @@ from app.api.v1 import (
     saving_goals,
     saving_transactions,
     exports,
+    ocrs,
 )
 
 api_router = APIRouter()
@@ -36,3 +37,4 @@ api_router.include_router(
     saving_transactions.saving_transaction_router_v1, prefix="/saving-transactions"
 )
 api_router.include_router(exports.exports_router_v1, prefix="/exports")
+api_router.include_router(ocrs.ocr_router_v1, prefix="/ocr/receipt")
