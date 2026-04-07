@@ -1,3 +1,4 @@
+from app.models.transaction import TransactionType
 from app.services.recurring_transaction import calculate_next_occurrence
 from datetime import datetime, date, timezone
 from sqlalchemy.orm import Session
@@ -34,7 +35,7 @@ def register_recurring_crons(crons):
                 transaction = Transaction(
                     amount=recurring.amount,
                     description=recurring.description,
-                    type=recurring.type,
+                    type=TransactionType(recurring.type),
                     category_id=recurring.category_id,
                     user_id=recurring.user_id,
                     recurring_id=recurring.id,

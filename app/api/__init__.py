@@ -8,6 +8,7 @@ from app.api.v1 import (
     budgets,
     saving_goals,
     saving_transactions,
+    exports,
 )
 
 api_router = APIRouter()
@@ -34,3 +35,4 @@ api_router.include_router(saving_goals.saving_goals_router_v1, prefix="/saving-g
 api_router.include_router(
     saving_transactions.saving_transaction_router_v1, prefix="/saving-transactions"
 )
+api_router.include_router(exports.exports_router_v1, prefix="/exports")

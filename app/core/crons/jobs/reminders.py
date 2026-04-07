@@ -10,7 +10,7 @@ from app.core.templates import render_template
 
 def register_reminder_crons(crons):
 
-    @crons.cron("* * * * *", name="daily-expense-reminder", tags=["notification"])
+    @crons.cron("0 20 * * *", name="daily-expense-reminder", tags=["notification"])
     async def daily_expense_reminder():
         print("daily reminder crons")
 

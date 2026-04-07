@@ -31,7 +31,7 @@ class Transaction(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     type: Mapped[TransactionType] = mapped_column(
-        Enum(TransactionType, name="transactionType"), nullable=False
+        Enum(TransactionType, name="transactiontype"), nullable=False
     )
     description: Mapped[Optional[str]] = mapped_column(Text)
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
