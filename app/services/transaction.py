@@ -1,4 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
 from imagekitio.types.file_upload_response import FileUploadResponse
 import base64
 from app.core.imagekit import (
@@ -240,9 +239,6 @@ def delete_transaction_service(transaction_id: int, db: Session, current_user: U
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unexpected error occurred while deleting transaction",
         )
-
-
-executor = ThreadPoolExecutor()
 
 
 def upload_transaction_attachments_service(files: List[UploadFile], db: Session):

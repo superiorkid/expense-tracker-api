@@ -6,7 +6,7 @@ from app.services.export import (
     export_recurring_transactions_service,
 )
 from app.schemas.user import UserOut
-from app.api.deps import get_db, get_current_active_user
+from app.api.deps import get_db, get_current_active_user, rate_limit
 from sqlalchemy.orm import Session
 from typing import Annotated
 from datetime import date
@@ -19,6 +19,7 @@ exports_router_v1 = APIRouter(tags=["Exports"])
 async def export_transactions(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=3, window=60)),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     category_id: int | None = Query(default=None),
@@ -40,6 +41,7 @@ async def export_transactions(
 async def export_category_summary(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=3, window=60)),
     month: str | None = Query(default=None),
     format: str = Query(default="csv"),
 ):
@@ -52,6 +54,7 @@ async def export_category_summary(
 async def export_monthly_summary(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=3, window=60)),
     year: int | None = Query(default=None),
     format: str = Query(default="csv"),
 ):
@@ -64,6 +67,7 @@ async def export_monthly_summary(
 async def export_budgets(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=3, window=60)),
     format: str = Query(default="csv"),
 ):
     return export_budget_service(db=db, user_id=current_user.id, format=format)
@@ -73,6 +77,7 @@ async def export_budgets(
 async def export_recurring_transactions(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[UserOut, Depends(get_current_active_user)],
+    _: dict = Depends(rate_limit(limit=3, window=60)),
     format: str = Query(default="csv"),
 ):
     return export_recurring_transactions_service(
